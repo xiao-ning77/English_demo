@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  answerRecords       AnswerRecord[]
+  practiceReports     PracticeReport[]
+  userStatistics      UserStatistics?
+  examRecords         ExamRecord[]
+  listeningPreference ListeningPreference?
+  videoProgress       VideoProgress[]
+}
+
+model ListeningQuestion {
+  id            Int      @id @default(autoincrement())
+  questionType  String
+  difficulty    String
+  questionText  String
+  audioUrl      String
+  options       String
+  correctAnswer String
+  explanation   String
+  createdAt     DateTime @default(now())
+
+  answerRecords AnswerRecord[]
+}
+
+model ReadingQuestion {
+  id           Int      @id @default(autoincrement())
+  questionType String
+  difficulty   String
+  passage      String
+  createdAt    DateTime @default(now())
+
+  questionItems ReadingQuestionItem[]
+  answerRecords AnswerRecord[]
+}
+
+model ReadingQuestionItem {
+  id               Int      @id @default(autoincrement())
+  questionId       Int
+  questionText     String
+  options          String
+  correctAnswer    String
+  explanation      String
+  createdAt        DateTime @default(now())
+
+  readingQuestion ReadingQuestion @relation(fields: [questionId], references: [id])
+}
+
+model AnswerRecord {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  questionType   String
+  questionId     Int
+  userAnswer     String
+  isCorrect      Boolean
+  answeredAt     DateTime @default(now())
+
+  user              User  @relation(fields: [userId], references: [id])
+  listeningQuestion ListeningQuestion? @relation(fields: [questionId], references: [id])
+  readingQuestion   ReadingQuestion?   @relation(fields: [questionId], references: [id])
+}
+
+model PracticeReport {
+  id               Int      @id @default(autoincrement())
+  userId           Int
+  totalQuestions   Int
+  correctCount     Int
+  accuracy         Float
+  practiceType     String
+  practiceDate     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model UserStatistics {
+  id                  Int      @id @default(autoincrement())
+  userId              Int      @unique
+  totalQuestions      Int      @default(0)
+  totalCorrect        Int      @default(0)
+  overallAccuracy     Float    @default(0)
+  listeningQuestions  Int      @default(0)
+  readingQuestions    Int      @default(0)
+  practiceDays        Int      @default(0)
+  lastPracticeDate    DateTime?
+  updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model ExamRecord {
+  id                  Int      @id @default(autoincrement())
+  userId              Int
+  listeningAnswers    String
+  readingAnswers      String
+  listeningScore      Int
+  readingScore        Int
+  totalScore          Int
+  listeningCorrect    Int
+  readingCorrect      Int
+  totalCorrect        Int
+  examDate            DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model SkillGuidance {
+  id          Int      @id @default(autoincrement())
+  skillType   String
+  skillName   String
+  description String
+  tips        String
+  examples    String
+  createdAt   DateTime @default(now())
+}
+
+model Video {
+  id          Int      @id @default(autoincrement())
+  title       String
+  category    String
+  difficulty  String
+  duration    Int
+  videoUrl    String
+  subtitleUrl String
+  thumbnailUrl String
+  description String
+  createdAt   DateTime @default(now())
+
+  questions      VideoQuestion[]
+  watchRecords   VideoProgress[]
+}
+
+model VideoQuestion {
+  id            Int      @id @default(autoincrement())
+  videoId       Int
+  questionText  String
+  options       String
+  correctAnswer String
+  explanation   String
+  createdAt     DateTime @default(now())
+
+  video Video @relation(fields: [videoId], references: [id])
+}
+
+model ListeningPreference {
+  id                Int      @id @default(autoincrement())
+  userId            Int      @unique
+  difficultyLevel   String   @default("INTERMEDIATE")
+  playbackRate      Float    @default(1.0)
+  subtitleEnabled   Boolean  @default(true)
+  subtitleLanguage  String   @default("en")
+  autoPlay          Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model VideoProgress {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  videoId      Int
+  progress     Float    @default(0)
+  completed    Boolean  @default(false)
+  watchedAt    DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  video Video @relation(fields: [videoId], references: [id])
+}
